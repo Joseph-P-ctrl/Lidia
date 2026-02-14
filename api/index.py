@@ -1,16 +1,45 @@
 from pathlib import Path
 import re
+from collections import defaultdict, deque
+from time import monotonic
 import unicodedata
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
+from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 app = FastAPI(title="Lidia Sánchez Freyre")
+
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=[
+        "127.0.0.1",
+        "localhost",
+        "*.vercel.app",
+    ],
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:8000",
+        "http://127.0.0.1:8010",
+        "http://127.0.0.1:8011",
+        "http://127.0.0.1:8012",
+        "http://localhost:8000",
+        "https://lidia-sanchez-freyre.vercel.app",
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -46,20 +75,69 @@ SERVICES = [
 WHATSAPP_NUMBER = "51954837316"
 WHATSAPP_URL = f"https://wa.me/{WHATSAPP_NUMBER}?text=Hola%20Lidia,%20quiero%20separar%20una%20cita"
 ATTENTION_HOURS = "Lunes a sábado, de 9:00 a. m. a 8:00 p. m."
+CHAT_MAX_REQUESTS_PER_MINUTE = 20
+chat_rate_limit: dict[str, deque[float]] = defaultdict(deque)
 
 
 class ChatRequest(BaseModel):
-    message: str
+    message: str = Field(min_length=1, max_length=240)
 
 
 class ChatResponse(BaseModel):
     reply: str
 
 
+def get_client_ip(request: Request) -> str:
+    x_forwarded_for = request.headers.get("x-forwarded-for", "")
+    if x_forwarded_for:
+        return x_forwarded_for.split(",")[0].strip()
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    if request.url.path == "/chat":
+        now = monotonic()
+        client_ip = get_client_ip(request)
+        request_queue = chat_rate_limit[client_ip]
+
+        while request_queue and now - request_queue[0] > 60:
+            request_queue.popleft()
+
+        if len(request_queue) >= CHAT_MAX_REQUESTS_PER_MINUTE:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Demasiadas solicitudes. Intenta nuevamente en un minuto."},
+            )
+
+        request_queue.append(now)
+
+    response = await call_next(request)
+
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self'; "
+        "img-src 'self' data:; "
+        "connect-src 'self'; "
+        "base-uri 'self'; "
+        "form-action 'self'; "
+        "frame-ancestors 'none'"
+    )
+    return response
+
+
 def normalize_text(value: str) -> str:
     stripped = unicodedata.normalize("NFD", value)
     without_accents = "".join(c for c in stripped if unicodedata.category(c) != "Mn")
-    return re.sub(r"\s+", " ", without_accents.lower()).strip()
+    no_control = re.sub(r"[^\w\s,.!?áéíóúÁÉÍÓÚñÑ-]", "", without_accents)
+    return re.sub(r"\s+", " ", no_control.lower()).strip()
 
 
 def extract_name(value: str) -> str | None:

@@ -65,3 +65,36 @@ Edita la lista `services` en:
 El botón de WhatsApp está configurado con el número:
 
 - `954 837 316` (formato internacional en enlace: `51954837316`)
+
+## 4) Seguridad aplicada
+
+La web ahora tiene medidas de seguridad activas:
+
+- Cabeceras de seguridad HTTP (`CSP`, `X-Frame-Options`, `nosniff`, etc.).
+- Límite de solicitudes al chat (`/chat`) para reducir abuso o bots.
+- Validación estricta del mensaje del chat (longitud y limpieza de caracteres).
+- Restricción de hosts permitidos y CORS configurado para origenes controlados.
+
+## 5) Auto-guardado a GitHub (automático)
+
+Se agregó un script que detecta cambios y los sube automáticamente al repositorio:
+
+- Script: `scripts/auto_backup_to_github.ps1`
+- Tarea VS Code: `Auto backup GitHub`
+
+### Opción A: desde VS Code
+
+1. Abre `Run Task`.
+2. Ejecuta la tarea **Auto backup GitHub**.
+3. El proceso queda en segundo plano guardando cambios cada 30 segundos.
+
+### Opción B: desde PowerShell
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/auto_backup_to_github.ps1 -IntervalSeconds 30
+```
+
+Notas:
+
+- Debes tener sesión activa de Git/GitHub en tu equipo para que `git push` funcione.
+- Si hay conflicto remoto, el script avisará para resolver manualmente.
