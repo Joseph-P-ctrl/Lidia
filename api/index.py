@@ -45,6 +45,7 @@ SERVICES = [
 
 WHATSAPP_NUMBER = "51954837316"
 WHATSAPP_URL = f"https://wa.me/{WHATSAPP_NUMBER}?text=Hola%20Lidia,%20quiero%20separar%20una%20cita"
+ATTENTION_HOURS = "Lunes a sábado, de 9:00 a. m. a 8:00 p. m."
 
 
 class ChatRequest(BaseModel):
@@ -61,11 +62,27 @@ def normalize_text(value: str) -> str:
     return re.sub(r"\s+", " ", without_accents.lower()).strip()
 
 
+def extract_name(value: str) -> str | None:
+    match = re.search(r"(?:me\s+llamo|soy)\s+([A-Za-zÁÉÍÓÚáéíóúÑñ ]{2,40})", value, re.IGNORECASE)
+    if not match:
+        return None
+
+    name = re.sub(r"\s+", " ", match.group(1)).strip(" .,!?")
+    return name.title() if name else None
+
+
 def chatbot_reply(user_message: str) -> str:
     text = normalize_text(user_message)
+    user_name = extract_name(user_message)
 
     if not text:
         return "Cuéntame qué deseas consultar y te ayudo con precios, servicios o reserva de cita."
+
+    if user_name:
+        return (
+            f"Encantado de atenderte, {user_name}. "
+            "Si deseas, te comparto precios, horarios o te ayudo a separar tu cita ahora mismo."
+        )
 
     if any(word in text for word in ["precio", "precios", "costo", "cuanto", "tarifa"]):
         return (
@@ -78,12 +95,24 @@ def chatbot_reply(user_message: str) -> str:
         )
 
     if any(word in text for word in ["hola", "buenas", "saludos"]):
-        return "Hola. Soy el asistente de Lidia. Te puedo ayudar con precios, servicios y cómo separar tu cita."
+        return (
+            "Hola, bienvenida(o). Soy el asistente de Lidia. "
+            "Te puedo ayudar con precios, horarios y separación de cita."
+        )
+
+    if any(word in text for word in ["horario", "atienden", "atiende", "hora", "disponible"]):
+        return (
+            f"Nuestro horario de atención es: {ATTENTION_HOURS}. "
+            "Si gustas, también puedo ayudarte a separar tu cita por WhatsApp."
+        )
 
     if any(word in text for word in ["cita", "reserva", "separar", "whatsapp", "numero", "telefono"]):
         return (
-            "Para separar tu cita escribe directo al WhatsApp 954 837 316: "
-            f"{WHATSAPP_URL}"
+            "Perfecto, así separas tu cita en 3 pasos:\n"
+            "1) Escribe por WhatsApp indicando el servicio que deseas.\n"
+            "2) La encargada te confirma disponibilidad y horario.\n"
+            "3) Queda registrada tu cita y recibes indicaciones.\n"
+            f"Enlace directo: {WHATSAPP_URL}"
         )
 
     if "simple" in text or "tirada" in text:
@@ -99,8 +128,8 @@ def chatbot_reply(user_message: str) -> str:
         return "El amarre espiritual inicia desde S/ 350 y se personaliza según cada situación."
 
     return (
-        "Puedo ayudarte con: precios, tipos de tiradas, curaciones y reserva de cita por WhatsApp. "
-        "Escríbeme por ejemplo: 'precios' o 'quiero separar cita'."
+        "Estoy para ayudarte. Puedes preguntarme por precios, servicios, horarios o cómo separar tu cita. "
+        "Por ejemplo: 'horario', 'precios' o 'quiero reservar'."
     )
 
 
