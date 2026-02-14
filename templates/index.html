@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ name }} | Cartomancia y Curaciones</title>
+    <meta
+      name="description"
+      content="Cartomancia, curaciones y guía espiritual personalizada con atención directa por WhatsApp."
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <section class="hero card">
+        <p class="eyebrow">Cartomancia · Espiritista</p>
+        <h1>{{ name }}</h1>
+        <p class="subtitle">
+          Imposición de manos a larga distancia, curaciones de salud y orientación espiritual con atención personalizada.
+        </p>
+        <a
+          class="button"
+          href="https://wa.me/{{ phone_whatsapp }}?text=Hola%20Lidia,%20quiero%20separar%20una%20cita"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Separar cita por WhatsApp
+        </a>
+        <p class="phone">Encargada de citas: {{ phone_display }}</p>
+      </section>
+
+      <section class="services card">
+        <h2>Servicios y precios</h2>
+        <div class="grid">
+          {% for service in services %}
+          <article class="service-item">
+            <h3>{{ service.name }}</h3>
+            <p class="price">{{ service.price }}</p>
+            <p>{{ service.description }}</p>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="faq card">
+        <h2>¿Cómo reservar?</h2>
+        <ol>
+          <li>Escribe por WhatsApp indicando el servicio que deseas.</li>
+          <li>La encargada coordina fecha, hora y forma de atención.</li>
+          <li>Recibes confirmación y acompañamiento según el trabajo solicitado.</li>
+        </ol>
+      </section>
+
+      <section class="chat card">
+        <h2>Asistente virtual</h2>
+        <p class="chat-subtitle">Haz una pregunta y recibe respuesta inmediata.</p>
+        <div id="chat-box" class="chat-box" aria-live="polite">
+          <div class="message bot">
+            Hola ✨ Soy el asistente de Lidia. Pregúntame por precios, servicios o cómo separar tu cita.
+          </div>
+        </div>
+        <form id="chat-form" class="chat-form" autocomplete="off">
+          <input
+            id="chat-input"
+            type="text"
+            placeholder="Ejemplo: ¿cuánto cuesta la tirada a profundidad?"
+            maxlength="240"
+            required
+          />
+          <button type="submit" class="button chat-send">Enviar</button>
+        </form>
+        <a
+          class="chat-whatsapp"
+          href="{{ whatsapp_url }}"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          También puedes reservar por WhatsApp
+        </a>
+      </section>
+    </main>
+    <script src="/static/chat.js" defer></script>
+  </body>
+</html>
